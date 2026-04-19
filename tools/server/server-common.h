@@ -106,6 +106,9 @@ std::string random_string();
 std::string gen_chatcmplid();
 std::string gen_tool_call_id();
 
+// get a random marker; note: each time the server restarts, the marker will be different
+const char * get_media_marker();
+
 //
 // lora utils
 //
@@ -188,6 +191,10 @@ public:
     // one entry per image/audio in the token sequence.
     std::vector<llama_pos> media_pos_costs() const;
 
+    // returns the n_pos for each media chunk, in order of appearance.
+    // one entry per image/audio in the token sequence.
+    std::vector<llama_pos> media_pos_costs() const;
+
     // number of tokens with position <= max_pos
     size_t size_up_to_pos(llama_pos max_pos) const;
 
@@ -205,7 +212,9 @@ public:
     void insert(const llama_tokens & inp_tokens);
 
     // for compatibility with speculative decoding, ctx shift, slot save/load
-    const llama_tokens & get_text_tokens() const;
+    const llama_tokens & get_tokens() const;
+
+    llama_tokens get_text_tokens() const;
 
     // for compatibility with speculative decoding
     void set_token(llama_pos pos, llama_token id);
@@ -332,11 +341,14 @@ struct server_chat_params {
     bool allow_image;
     bool allow_audio;
     bool enable_thinking = true;
+    int  reasoning_budget = -1;
+    std::string reasoning_budget_message;
     std::string media_path;
     int32_t n_ctx_seq;
     int32_t n_predict = -1;
-    bool  chat_truncate          = false;
+    bool  chat_truncate = false;
     float chat_truncate_max_keep = 0.5f;
+    bool force_pure_content = false;
 };
 
 // used by /completions endpoint
@@ -353,6 +365,12 @@ json oaicompat_chat_params_parse(
 
 // convert OpenAI Responses API format to OpenAI Chat Completions API format
 json convert_responses_to_chatcmpl(const json & body);
+
+// convert OpenAI transcriptions API format to OpenAI Chat Completions API format
+json convert_transcriptions_to_chatcmpl(
+    const json & body,
+    const std::map<std::string, raw_buffer> & in_files,
+    std::vector<raw_buffer> & out_files);
 
 // convert Anthropic Messages API format to OpenAI Chat Completions API format
 json convert_anthropic_to_oai(const json & body);
