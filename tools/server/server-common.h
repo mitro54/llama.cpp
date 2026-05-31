@@ -191,10 +191,6 @@ public:
     // one entry per image/audio in the token sequence.
     std::vector<llama_pos> media_pos_costs() const;
 
-    // returns the n_pos for each media chunk, in order of appearance.
-    // one entry per image/audio in the token sequence.
-    std::vector<llama_pos> media_pos_costs() const;
-
     // number of tokens with position <= max_pos
     size_t size_up_to_pos(llama_pos max_pos) const;
 
